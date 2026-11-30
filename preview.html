@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kora &amp; Loom — Contemporary Everyday Apparel &amp; Knitwear (Interactive Preview)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              canvas: '#FAF9F6',
+              surface: '#FFFFFF',
+              'surface-muted': '#F3F1EC',
+              'surface-subtle': '#EAE7E0',
+              ink: '#18181B',
+              stone: '#57534E',
+              'stone-light': '#78716C',
+              border: '#E7E5E4',
+              'border-strong': '#D6D3D1',
+              accent: {
+                DEFAULT: '#7C2D12',
+                hover: '#9A3412',
+                soft: '#F5EAE5',
+                ink: '#5E1700',
+              },
+            },
+            fontFamily: {
+              display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+            },
+            borderRadius: {
+              xs: '2px',
+              sm: '4px',
+              md: '6px',
+            },
+            boxShadow: {
+              drawer: '0 20px 40px -15px rgba(24, 24, 27, 0.14)',
+              card: '0 1px 2px rgba(24, 24, 27, 0.04)',
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      .tabular-nums { font-variant-numeric: tabular-nums; }
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+  </head>
+  <body class="bg-canvas text-ink font-sans antialiased selection:bg-accent-soft selection:text-accent">
+    <div id="app"></div>
+
+    <script>
+      const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+      const NAV_CATEGORIES = ['New Arrivals', 'Menswear', 'Womenswear', 'Knitwear', 'Outerwear', 'Accessories'];
+      const QUICK_PILLS = ['All', ...NAV_CATEGORIES];
+      const COLOR_FILTERS = [
+        { id: 'all', label: 'All', hex: null },
+        { id: 'terracotta', label: 'Terracotta', hex: '#7C2D12' },
+        { id: 'oatmeal', label: 'Oatmeal', hex: '#E5DFD7' },
+        { id: 'charcoal', label: 'Charcoal', hex: '#27272A' },
+        { id: 'olive', label: 'Olive Moss', hex: '#525447' },
+        { id: 'chalk', label: 'Chalk White', hex: '#F4F1EA' },
+        { id: 'camel', label: 'Warm Camel', hex: '#C29D75' },
+      ];
+      const PRICE_RANGES = [
+        { id: 'all', label: 'All Prices', min: 0, max: Infinity },
+        { id: 'under-4000', label: 'Under ₹4,000', min: 0, max: 3999 },
+        { id: '4000-8000', label: '₹4,000 – ₹8,000', min: 4000, max: 8000 },
+        { id: 'over-8000', label: 'Over ₹8,000', min: 8001, max: Infinity },
+      ];
+      const CURRENCIES = {
+        INR: { code: 'INR', symbol: '₹', label: 'India (INR ₹)', rate: 1, locale: 'en-IN' },
+        USD: { code: 'USD', symbol: '$', label: 'United States (USD $)', rate: 0.012, locale: 'en-US' },
+        EUR: { code: 'EUR', symbol: '€', label: 'Europe (EUR €)', rate: 0.011, locale: 'en-IE' },
+        GBP: { code: 'GBP', symbol: '£', label: 'United Kingdom (GBP £)', rate: 0.0095, locale: 'en-GB' },
+      };
+      const PROMO_CODES = {
+        AUTUMN10: { type: 'percent', value: 10, description: '10% Seasonal Knitwear Privilege' },
+        LOOM500: { type: 'flat', value: 500, description: '₹500 Studio Welcome Credit' },
+      };
+
+      const IMG = {
+        hero: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCJ2hjlLy313sW70JSZDfA2tFS6PjKlzP_p9YSnav8ESAe65mZyA7c2iBVHBOdNF5tVI6qKEwJuF2EbVINy7fZ_znziJrVQLYAkMLQcpWQSumRpmJIvQfBwROEiuWu583fs_oBF14-S-h8TS4cCU4Nm1kUKiMrrnGMMqMhuzrPU_mVvzkD-B4jac4mK0vt05boISOWN_1kxUVNueSNE-GpBakN2hkVCBQDGnGVPSC34',
+        cardiganModel: 'https://lh3.googleusercontent.com/aida-public/AB6AXuB0J7F22fATt1hPvJ6EEsxKmewoSqrUu_tfz3RsGpdHV4ARlrpyZ45FNAI6RpZ4-na4JrokjWl7fcYMOY91wcII0HAcDcqD4CPJGkFv6eXGjB_Sy6VG4W8XVPsk5EDIOXQtIiScWppzwgTaIyoygvcks-mnZFsPpSN1UeCnIm7yIm54OAGGuoRrwo7t6y6aNGql_I7uuB-dRiIA-tVRWEL4v-2OtnbUfLOzQ695iCqK',
+        mockneckStudio: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBIS8qWjMvI2c2LfDtBwmo1RdpxjEUYXlFQUtoZlmVkLONOSIO4g8cyMty7j7NVHMSNcFjME4f0b7tUnlr1VMZLlXv2NJHEj44QkwwBrf1tvlhlDw04JtW9VlAsSgDEM3FhEXQXY4vUR9f3e_46DKLk5mf9aMVpGuQmoZRpA4Uz_98fe0L0z4_Qb6USNHtQXsQHrltZLL5hd5dMeHzxUu_CTuHcHbgyOudtXfTn-VGK',
+        trouserModel: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAFt0jTZmZmofVIGbUPRdXuYdrBKhyHy8-lbUAhLA2NXuU6Hku7hMeP7RL0KpU4Dff0_ED1I9nQLNmfX7iaRY1T6FC9_wyXLn4vnYMoSbWtI0sjljFMD_tv2kgMCu91VJ5D2aNACwMrEvUu7Wf5Tnq0fLp85efdToslOUsyoJXDPvECVbCkhB2naxeVCI7fw78uSr1n3_rl4IG5y2liWRpMrpOIiSOkKL4Xn35OIYsA',
+        boxyTeeModel: 'https://lh3.googleusercontent.com/aida-public/AB6AXuB-zC_WOT3gLplaL54Us6SBpMZjXlRa_oDUCJY3v4ehVXlaO79v3Hj35Ja83MhXydNglQ_pUoh83v2R10kd84tWquotxAHkfDUHGU36MeTuBE7G2AkuRd254sw9zw0Zx542O3pQ_GW6tzoLk8HtMGkggvzGmsHD-Hp7Wy31zFZY4D_L_Qa0XCTlzXA6hn_L-CBE5hkj2Dg0-Nqrr4T3SzMJ5UOFoArxha7vZ8vBg9v6',
+        casentinoTexture: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAwwqMQ7s3r9nYKKxHGpx9io_HfZIUMQsdvHtnRNdZI3YYi7ZvvYT5S_2sNLeAQmMP367NlDLHdWISh0F_Tr_En9ephKk10-P4p2YY_Xx4zxMFT-kWLvv_LFYIQ8k5PBvZXEOCcRzSY1eMKXc-dyJdkgp5MqdUh7NV8OxnEWfumwhafQ3osJmkER8wMiuMnuWxA2OXs4it9Zji99Fmp0c3pASo8G97haIFpvwydML33',
+        turtleneckModel: 'https://lh3.googleusercontent.com/aida-public/AB6AXuB-Mm6kGsl1-a-0Lw5yBqGH4RjV4HDvY6NySdKExfhkDuSWdZ3faGFkAvLS_RU43dAb6I-vx9_xFPmV57gHWzceLulutiRw8WxjebIPRb1DnctgeDFZM4gzRX9WKD_Wve571bEZqLy4225ar8R4W3wbKHTJENumFvdQ8iASjzWAi8ueCKM0QCKqISchcTs9JTiUM-0PFVLwzTKBM4f-FH27PqwSkKEFosMQCL9U48Ph',
+        loungePantModel: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCb_RXtKrH98SfMPgTI-N1VQ_G9T1idFkYsM2r-zp8tQ1pFi-IIbzQ4tL-8pq6ikCXG19b-F6aM0Ai9wSz1L1ylMBN75yBuT3xGHq9v1lQEOc3qk8ImNg4IcSto-o8diiIge3GROKVdajs-CORvfOMeg2Zdury7Dw3ZncZGqdfwAEO7PckEjFekZH1jD2JCITVZUtNrFvRqJ1I2Wfdp1qjBTtxwfkagsL8ItNmloLN6',
+        terracottaMacro: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBUh_UiF6FGRlcQM0waVwqDY5tKIX16qK1xbzpYtzNIiyNCYrfF3u0dc2X7FTK3C89-9UvxvLT8wabqigV19gFQvxmH8zSIbyvh9Dfct_Vt_AaSDa63WsdpTPf_N9r7WsPxPOSUI3wVc8NY40CM_3MHt1Mhz8KKIlwoHuzdvvu9Idau2k_3O56UBMxB1S89EFPJNFVYj0QrXhXd9L0l8EzWquXs5rf-cvGveYCU-9fB',
+        foldedChalkTee: 'https://lh3.googleusercontent.com/aida-public/AB6AXuA8hRjD2W7q_84GqjYEjx6ldslljQFKW0tArUHgIl-3onWPw-m6yvpbK_npXYhbc_QEL-H68VHSqeXss0g86-Kxfy-R1v8VZh8O0nJjLQz9YrP2jhb9St96HBkDFq0EQ_Q4g7957iLAZTSdqxBE_Ev6rDiNvzkHFwiieZi-dHxV7e39t-QB48WN1B7hRR2j9LBupOyQc-u19IIACnNnEQ1DOPUA3nIafpZjdMuNyUj6',
+      };
+
+      const PRODUCTS = [
+        { id: 'kl-merino-cardigan', sku: 'KL-KN-041', title: 'Merino Waffle Knit Cardigan', priceInr: 7800, category: 'Knitwear', collections: ['New Arrivals', 'Womenswear', 'Knitwear'], featuredRank: 1, releaseOrder: 12, badge: 'Edition 04', fabricSummary: '100% Extrafine Merino Wool, 380 GSM', gsm: 380, fit: 'Relaxed drop-shoulder drape; size down for a closer rib.', care: 'Cold hand wash; dry flat.', origin: 'Knitted in Ludhiana', description: 'Lofty cellular waffle stitch engineered from 19.5-micron merino wool with horn buttons.', studioImage: IMG.cardiganModel, alternateImage: IMG.terracottaMacro, alternateLabel: 'Fabric close-up', colorways: [{ id: 'terracotta', name: 'Terracotta', hex: '#7C2D12' }, { id: 'oatmeal', name: 'Oatmeal', hex: '#E5DFD7' }, { id: 'charcoal', name: 'Charcoal', hex: '#27272A' }], outOfStockSizes: ['XXL'] },
+        { id: 'kl-archival-mockneck', sku: 'KL-KN-042', title: 'Relaxed Archival Mockneck', priceInr: 6200, category: 'Knitwear', collections: ['New Arrivals', 'Menswear', 'Womenswear', 'Knitwear'], featuredRank: 2, releaseOrder: 11, badge: 'Botanical Dye', fabricSummary: '100% Combed Organic Cotton, 320 GSM', gsm: 320, fit: 'Boxy unisex block with wide rib collar.', care: 'Machine wash cold; dry flat.', origin: 'Loomed in Ahmedabad', description: 'Double-knit interlock cotton sweater dyed with natural earth pigments.', studioImage: IMG.mockneckStudio, alternateImage: IMG.turtleneckModel, alternateLabel: 'On-model', colorways: [{ id: 'oatmeal', name: 'Oatmeal', hex: '#E5DFD7' }, { id: 'terracotta', name: 'Terracotta', hex: '#7C2D12' }, { id: 'charcoal', name: 'Charcoal', hex: '#27272A' }], outOfStockSizes: ['XS'] },
+        { id: 'kl-casentino-overshirt', sku: 'KL-OU-018', title: 'Casentino Wool Overshirt', priceInr: 12400, category: 'Outerwear', collections: ['New Arrivals', 'Menswear', 'Outerwear'], featuredRank: 3, releaseOrder: 10, badge: 'Limited Batch', fabricSummary: '100% Textured Casentino Wool, 420 GSM', gsm: 420, fit: 'Structured outer-layer cut; fits over knitwear.', care: 'Dry clean only.', origin: 'Woven in Biella, tailored in Bengaluru', description: 'Curled-nap Casentino wool overshirt finished with corozo nut buttons and welt pockets.', studioImage: IMG.casentinoTexture, alternateImage: IMG.cardiganModel, alternateLabel: 'On-model', colorways: [{ id: 'terracotta', name: 'Terracotta', hex: '#7C2D12' }, { id: 'camel', name: 'Warm Camel', hex: '#C29D75' }], outOfStockSizes: ['L', 'XL'] },
+        { id: 'kl-boxy-heavy-tee', sku: 'KL-MW-007', title: 'Raw Hem Heavyweight Boxy Tee', priceInr: 2900, category: 'Menswear', collections: ['Menswear', 'Womenswear', 'New Arrivals'], featuredRank: 4, releaseOrder: 9, badge: 'Bestseller', fabricSummary: '100% Organic Cotton, 280 GSM', gsm: 280, fit: 'Slightly cropped architectural boxy block.', care: 'Machine wash cold.', origin: 'Gujarat long-staple cotton', description: 'Dense dry-hand single jersey knit that holds clean structural volume.', studioImage: IMG.foldedChalkTee, alternateImage: IMG.boxyTeeModel, alternateLabel: 'On-model', colorways: [{ id: 'chalk', name: 'Chalk White', hex: '#F4F1EA' }, { id: 'terracotta', name: 'Terracotta', hex: '#7C2D12' }, { id: 'olive', name: 'Olive Moss', hex: '#525447' }], outOfStockSizes: ['XXL'] },
+        { id: 'kl-ribbed-turtleneck', sku: 'KL-KN-039', title: 'Seamless Ribbed Turtleneck', priceInr: 5800, category: 'Knitwear', collections: ['Womenswear', 'Knitwear'], featuredRank: 5, releaseOrder: 8, badge: null, fabricSummary: '80% Lambswool, 20% Mulberry Silk, 260 GSM', gsm: 260, fit: 'Sculpted regular fit; soft fold-over neck.', care: 'Cold hand wash.', origin: 'Seamless knit in Bengaluru', description: 'Whole-garment seamless 2x2 rib sweater blending lambswool with mulberry silk.', studioImage: IMG.turtleneckModel, alternateImage: IMG.mockneckStudio, alternateLabel: 'Fabric close-up', colorways: [{ id: 'oatmeal', name: 'Oatmeal', hex: '#E5DFD7' }, { id: 'camel', name: 'Warm Camel', hex: '#C29D75' }, { id: 'charcoal', name: 'Charcoal', hex: '#27272A' }], outOfStockSizes: ['XL'] },
+        { id: 'kl-serge-trouser', sku: 'KL-MW-014', title: 'Double-Pleated Wool Serge Trouser', priceInr: 8900, category: 'Menswear', collections: ['Menswear', 'New Arrivals'], featuredRank: 6, releaseOrder: 7, badge: 'Tailored', fabricSummary: '100% Responsible Wool Serge, 290 GSM', gsm: 290, fit: 'High-rise relaxed taper with forward pleats.', care: 'Dry clean; complimentary studio hemming.', origin: 'Tailored in Ahmedabad', description: 'Crisp diagonal-weave wool serge trousers half-lined in breathable cupro.', studioImage: IMG.trouserModel, alternateImage: IMG.boxyTeeModel, alternateLabel: 'Fabric close-up', colorways: [{ id: 'charcoal', name: 'Charcoal', hex: '#27272A' }, { id: 'camel', name: 'Warm Camel', hex: '#C29D75' }], outOfStockSizes: ['XS', 'XXL'] },
+        { id: 'kl-french-terry-pant', sku: 'KL-WW-021', title: 'Brushed Cotton Lounge Pant', priceInr: 4400, category: 'Womenswear', collections: ['Womenswear', 'Menswear'], featuredRank: 7, releaseOrder: 6, badge: 'Garment Dyed', fabricSummary: '100% Brushed French Terry, 340 GSM', gsm: 340, fit: 'Wide straight leg with internal cotton drawcord.', care: 'Machine wash cold.', origin: 'Tiruppur loopback mill', description: 'Substantial loopback French terry lightly brushed for warmth without synthetic fleece.', studioImage: IMG.loungePantModel, alternateImage: IMG.foldedChalkTee, alternateLabel: 'Fabric close-up', colorways: [{ id: 'camel', name: 'Warm Camel', hex: '#C29D75' }, { id: 'olive', name: 'Olive Moss', hex: '#525447' }, { id: 'charcoal', name: 'Charcoal', hex: '#27272A' }], outOfStockSizes: [] },
+        { id: 'kl-merino-scarf', sku: 'KL-AC-005', title: 'Loomed Ribbed Merino Scarf', priceInr: 3400, category: 'Accessories', collections: ['Accessories', 'Knitwear', 'New Arrivals'], featuredRank: 8, releaseOrder: 5, badge: 'Unisex', fabricSummary: '100% Virgin Merino Wool, 350 GSM', gsm: 350, fit: '200cm × 32cm architectural wrap.', care: 'Cold hand wash.', origin: 'Hand-finished in Kullu', description: 'Deep fisherman-rib scarf knitted from unbleached and terracotta virgin merino.', studioImage: IMG.terracottaMacro, alternateImage: IMG.cardiganModel, alternateLabel: 'On-model', colorways: [{ id: 'terracotta', name: 'Terracotta', hex: '#7C2D12' }, { id: 'oatmeal', name: 'Oatmeal', hex: '#E5DFD7' }], outOfStockSizes: ['XS', 'XL', 'XXL'] },
+      ];
+
+      const state = {
+        activeCategory: 'All',
+        selectedSize: 'all',
+        selectedColor: 'all',
+        selectedPriceRange: 'all',
+        sortBy: 'featured',
+        searchQuery: '',
+        showWishlistOnly: false,
+        wishlistIds: ['kl-merino-cardigan', 'kl-archival-mockneck'],
+        isLoading: false,
+        currency: 'INR',
+        mobileMenuOpen: false,
+        bagOpen: false,
+        searchOpen: false,
+        sizeGuideOpen: false,
+        quickView: null,
+        bagItems: [
+          {
+            key: 'kl-merino-cardigan-M-terracotta',
+            id: 'kl-merino-cardigan',
+            title: 'Merino Waffle Knit Cardigan',
+            priceInr: 7800,
+            size: 'M',
+            colorId: 'terracotta',
+            colorName: 'Terracotta',
+            gsm: 380,
+            image: IMG.cardiganModel,
+            quantity: 1,
+          },
+        ],
+        recentlyAddedKey: null,
+        recentlyAddedLabel: '',
+        appliedPromo: '',
+        promoError: '',
+        checkoutDone: false,
+        newsletterEmail: '',
+        newsletterStatus: { type: null, message: '' },
+        cardSelections: {},
+      };
+
+      function getCardState(product) {
+        if (!state.cardSelections[product.id]) {
+          const firstInStock = SIZES.find((s) => !product.outOfStockSizes.includes(s)) || 'M';
+          state.cardSelections[product.id] = {
+            size: firstInStock,
+            color: product.colorways[0],
+            showAlternate: false,
+            mobileSizesOpen: false,
+          };
+        }
+        return state.cardSelections[product.id];
+      }
+
+      function fmt(amountInr) {
+        const cfg = CURRENCIES[state.currency] || CURRENCIES.INR;
+        const val = state.currency === 'INR' ? Math.round(amountInr) : Math.round(amountInr * cfg.rate);
+        return `${cfg.symbol}${val.toLocaleString(cfg.locale)}`;
+      }
+
+      function getFilteredProducts() {
+        const priceRule = PRICE_RANGES.find((r) => r.id === state.selectedPriceRange) || PRICE_RANGES[0];
+        const q = state.searchQuery.trim().toLowerCase();
+        return PRODUCTS.filter((p) => {
+          if (state.activeCategory !== 'All' && !p.collections.includes(state.activeCategory) && p.category !== state.activeCategory) return false;
+          if (state.selectedSize !== 'all' && p.outOfStockSizes.includes(state.selectedSize)) return false;
+          if (state.selectedColor !== 'all' && !p.colorways.some((c) => c.id === state.selectedColor)) return false;
+          if (p.priceInr < priceRule.min || p.priceInr > priceRule.max) return false;
+          if (state.showWishlistOnly && !state.wishlistIds.includes(p.id)) return false;
+          if (q && !(p.title.toLowerCase().includes(q) || p.fabricSummary.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))) return false;
+          return true;
+        }).sort((a, b) => {
+          if (state.sortBy === 'price-asc') return a.priceInr - b.priceInr;
+          if (state.sortBy === 'price-desc') return b.priceInr - a.priceInr;
+          if (state.sortBy === 'newest') return b.releaseOrder - a.releaseOrder;
+          return a.featuredRank - b.featuredRank;
+        });
+      }
+
+      function addToBag(product, size, color) {
+        const key = `${product.id}-${size}-${color.id}`;
+        const existing = state.bagItems.find((i) => i.key === key);
+        if (existing) {
+          existing.quantity += 1;
+        } else {
+          state.bagItems.push({
+            key,
+            id: product.id,
+            title: product.title,
+            priceInr: product.priceInr,
+            size,
+            colorId: color.id,
+            colorName: color.name,
+            gsm: product.gsm,
+            image: product.studioImage,
+            quantity: 1,
+          });
+        }
+        state.recentlyAddedKey = key;
+        state.recentlyAddedLabel = `${product.title} (Size ${size} · ${color.name})`;
+        state.checkoutDone = false;
+        state.bagOpen = true;
+        render();
+      }
+
+      function resetFilters() {
+        state.activeCategory = 'All';
+        state.selectedSize = 'all';
+        state.selectedColor = 'all';
+        state.selectedPriceRange = 'all';
+        state.sortBy = 'featured';
+        state.searchQuery = '';
+        state.showWishlistOnly = false;
+        state.isLoading = false;
+        render();
+      }
+
+      function render() {
+        const filtered = getFilteredProducts();
+        const bagCount = state.bagItems.reduce((s, i) => s + i.quantity, 0);
+        const subtotalInr = state.bagItems.reduce((s, i) => s + i.priceInr * i.quantity, 0);
+        const promoRule = PROMO_CODES[state.appliedPromo];
+        const discountInr = promoRule ? (promoRule.type === 'percent' ? Math.round(subtotalInr * promoRule.value / 100) : Math.min(subtotalInr, promoRule.value)) : 0;
+        const afterDiscountInr = Math.max(0, subtotalInr - discountInr);
+        const freeShip = afterDiscountInr >= 4000;
+        const shipInr = state.bagItems.length === 0 || freeShip ? 0 : 250;
+        const totalInr = afterDiscountInr + shipInr;
+        const shipPct = Math.min(100, Math.round((afterDiscountInr / 4000) * 100));
+        const hasFilters = state.activeCategory !== 'All' || state.selectedSize !== 'all' || state.selectedColor !== 'all' || state.selectedPriceRange !== 'all' || state.showWishlistOnly || Boolean(state.searchQuery.trim());
+
+        document.getElementById('app').innerHTML = `
+          <header class="sticky top-0 inset-x-0 z-40 bg-canvas/95 backdrop-blur-md border-b border-border">
+            <div class="bg-ink text-canvas text-center py-1.5 px-4">
+              <p class="text-[11px] font-medium uppercase tracking-[0.12em]">Complimentary express shipping across India above ₹4,000 • 14-day studio returns</p>
+            </div>
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 h-16 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3 shrink-0">
+                <button onclick="state.mobileMenuOpen = !state.mobileMenuOpen; render();" class="xl:hidden p-1.5 -ml-1.5 text-ink hover:text-accent rounded-sm" aria-label="Menu">☰</button>
+                <a href="#top" onclick="event.preventDefault(); state.activeCategory='All'; render(); window.scrollTo({top:0,behavior:'smooth'});" class="flex items-baseline gap-2">
+                  <span class="font-display text-lg sm:text-xl font-semibold tracking-tight text-ink uppercase">Kora &amp; Loom</span>
+                  <span class="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-[0.14em] text-stone border-l border-border pl-2">Studio</span>
+                </a>
+              </div>
+              <nav class="hidden xl:flex items-center gap-7 h-full">
+                ${NAV_CATEGORIES.map((c) => `
+                  <button onclick="state.showWishlistOnly=false; state.activeCategory='${c}'; render(); document.getElementById('catalog').scrollIntoView({behavior:'smooth'});" class="relative h-full flex items-center text-xs font-medium uppercase tracking-[0.09em] ${state.activeCategory === c ? 'text-accent font-semibold' : 'text-stone hover:text-ink'}">
+                    ${c}
+                    ${state.activeCategory === c ? '<span class="absolute bottom-0 inset-x-0 h-[2px] bg-accent"></span>' : ''}
+                  </button>
+                `).join('')}
+              </nav>
+              <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <button onclick="state.searchOpen=true; render();" class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-sm border border-border bg-surface text-stone hover:text-ink text-xs">
+                  <span>⌕</span><span class="hidden sm:inline">${state.searchQuery ? `"${state.searchQuery}"` : 'Search'}</span>
+                  <kbd class="hidden md:inline-block text-[10px] bg-surface-muted px-1.5 py-0.5 rounded-xs border border-border">⌘K</kbd>
+                </button>
+                <button onclick="state.showWishlistOnly=!state.showWishlistOnly; render();" class="relative p-2 rounded-sm border ${state.showWishlistOnly ? 'border-accent bg-accent-soft text-accent' : 'border-transparent text-stone hover:text-ink'}" title="Saved items">
+                  ♥ ${state.wishlistIds.length > 0 ? `<span class="ml-0.5 text-[11px] font-semibold tabular-nums">(${state.wishlistIds.length})</span>` : ''}
+                </button>
+                <button onclick="state.recentlyAddedLabel=''; state.bagOpen=true; render();" class="flex items-center gap-1.5 bg-accent hover:bg-accent-hover text-white px-3 sm:px-3.5 py-1.5 rounded-sm text-xs font-medium uppercase tracking-[0.08em]">
+                  <span class="hidden sm:inline">Bag</span>
+                  <span class="tabular-nums font-semibold">(${bagCount})</span>
+                </button>
+              </div>
+            </div>
+            ${state.mobileMenuOpen ? `
+              <div class="xl:hidden border-t border-border bg-surface px-4 py-3 space-y-1">
+                ${QUICK_PILLS.map((c) => `
+                  <button onclick="state.activeCategory='${c}'; state.mobileMenuOpen=false; render();" class="w-full text-left px-3 py-2 rounded-sm text-xs font-medium uppercase tracking-[0.08em] ${state.activeCategory === c ? 'bg-accent-soft text-accent font-semibold' : 'text-ink'}">${c === 'All' ? 'All Apparel' : c}</button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </header>
+
+          <main>
+            <section id="top" class="relative w-full overflow-hidden bg-surface-muted border-b border-border">
+              <div class="relative w-full h-[520px] sm:h-[580px] lg:h-[640px]">
+                <img src="${IMG.hero}" alt="Kora & Loom Autumn Knitwear Campaign" class="w-full h-full object-cover object-center" />
+                <div class="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/35 to-ink/10 sm:bg-gradient-to-r sm:from-ink/75 sm:via-ink/35 sm:to-transparent"></div>
+                <div class="absolute inset-0 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 flex flex-col justify-end sm:justify-center pb-10 sm:pb-0">
+                  <div class="max-w-xl text-white">
+                    <div class="flex items-center gap-2.5 mb-3">
+                      <span class="inline-block w-6 h-[2px] bg-white/80"></span>
+                      <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90">Autumn Dispatch • Edition 04</span>
+                    </div>
+                    <h1 class="font-display text-3xl sm:text-5xl lg:text-[54px] font-medium tracking-tight leading-[1.08] mb-4">Tactile Knitwear, Loomed to Endure.</h1>
+                    <p class="text-sm sm:text-base text-white/90 leading-relaxed max-w-md mb-6">Extrafine 19.5-micron merino, 280 GSM organic cotton jersey, and quiet architectural tailoring crafted in small batches.</p>
+                    <button onclick="state.activeCategory='Knitwear'; state.showWishlistOnly=false; render(); document.getElementById('catalog').scrollIntoView({behavior:'smooth'});" class="inline-flex items-center gap-2.5 bg-accent hover:bg-accent-hover text-white px-6 py-3 rounded-sm text-xs font-semibold uppercase tracking-[0.1em] transition-colors">
+                      Shop Autumn Knitwear →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section id="catalog" class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-10 lg:py-14">
+              <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent block mb-1">Seasonal Catalog</span>
+                  <h2 class="font-display text-2xl sm:text-3xl font-medium tracking-tight text-ink">${state.showWishlistOnly ? 'Saved Apparel' : state.activeCategory === 'All' ? 'Everyday Apparel & Knitwear' : state.activeCategory}</h2>
+                </div>
+                <p class="text-xs text-stone max-w-sm">Hover or tap any card to toggle studio and fabric detail views, choose XS–XXL, or inspect Quick View.</p>
+              </div>
+
+              <!-- Quick Filter Pills -->
+              <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-4">
+                ${QUICK_PILLS.map((pill) => `
+                  <button onclick="state.showWishlistOnly=false; state.activeCategory='${pill}'; render();" class="px-3.5 py-2 rounded-sm text-xs font-medium uppercase tracking-[0.08em] whitespace-nowrap border ${state.activeCategory === pill && !state.showWishlistOnly ? 'bg-accent text-white border-accent' : 'bg-surface text-stone border-border hover:text-ink'}">
+                    ${pill === 'All' ? 'All Apparel' : pill}
+                  </button>
+                `).join('')}
+              </div>
+
+              <!-- Filter Bar -->
+              <div class="bg-surface border border-border rounded-md p-3.5 sm:p-4 space-y-3 mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select onchange="state.activeCategory=this.value; render();" class="bg-canvas border border-border rounded-sm px-2.5 py-1.5 text-xs font-medium text-ink">
+                      ${QUICK_PILLS.map((c) => `<option value="${c}" ${state.activeCategory === c ? 'selected' : ''}>${c === 'All' ? 'Category: All' : c}</option>`).join('')}
+                    </select>
+                    <select onchange="state.selectedSize=this.value; render();" class="bg-canvas border border-border rounded-sm px-2.5 py-1.5 text-xs font-medium text-ink">
+                      <option value="all" ${state.selectedSize === 'all' ? 'selected' : ''}>Size: All (XS–XXL)</option>
+                      ${SIZES.map((s) => `<option value="${s}" ${state.selectedSize === s ? 'selected' : ''}>Size: ${s}</option>`).join('')}
+                    </select>
+                    <select onchange="state.selectedPriceRange=this.value; render();" class="bg-canvas border border-border rounded-sm px-2.5 py-1.5 text-xs font-medium text-ink">
+                      ${PRICE_RANGES.map((r) => `<option value="${r.id}" ${state.selectedPriceRange === r.id ? 'selected' : ''}>${r.label}</option>`).join('')}
+                    </select>
+                    <div class="flex items-center gap-1.5 bg-canvas border border-border rounded-sm px-2.5 py-1.5">
+                      <span class="text-[11px] text-stone mr-1">Color:</span>
+                      ${COLOR_FILTERS.map((sw) => sw.id === 'all'
+                        ? `<button onclick="state.selectedColor='all'; render();" class="text-[11px] px-1.5 py-0.5 rounded-xs ${state.selectedColor === 'all' ? 'bg-ink text-white font-semibold' : 'text-stone'}">All</button>`
+                        : `<button onclick="state.selectedColor='${state.selectedColor === sw.id ? 'all' : sw.id}'; render();" title="${sw.label}" class="w-4 h-4 rounded-full border ${state.selectedColor === sw.id ? 'ring-2 ring-accent ring-offset-1 border-ink/40' : 'border-border-strong'}" style="background-color:${sw.hex}"></button>`
+                      ).join('')}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 ml-auto">
+                    <button onclick="state.isLoading=!state.isLoading; render();" class="px-2.5 py-1.5 rounded-sm border text-[11px] font-medium ${state.isLoading ? 'bg-accent-soft border-accent text-accent' : 'bg-canvas border-border text-stone hover:text-ink'}">${state.isLoading ? 'Loading Preview: On' : 'Skeleton State'}</button>
+                    <select onchange="state.sortBy=this.value; render();" class="bg-canvas border border-border rounded-sm px-2.5 py-1.5 text-xs font-medium text-ink">
+                      <option value="featured" ${state.sortBy === 'featured' ? 'selected' : ''}>Featured</option>
+                      <option value="price-asc" ${state.sortBy === 'price-asc' ? 'selected' : ''}>Price: Low–High</option>
+                      <option value="price-desc" ${state.sortBy === 'price-desc' ? 'selected' : ''}>Price: High–Low</option>
+                      <option value="newest" ${state.sortBy === 'newest' ? 'selected' : ''}>Newest</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border text-xs">
+                  <div class="flex items-center gap-2">
+                    ${hasFilters ? `<button onclick="resetFilters()" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-accent underline underline-offset-4">Reset Filters</button>` : '<span class="text-stone">Showing complete Autumn / Everyday archive</span>'}
+                  </div>
+                  <span class="text-stone tabular-nums">Showing <strong class="text-ink">${filtered.length}</strong> of ${PRODUCTS.length} pieces</span>
+                </div>
+              </div>
+
+              <!-- Product Grid -->
+              ${state.isLoading ? `
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+                  ${Array.from({ length: 8 }).map(() => `
+                    <div class="bg-surface border border-border rounded-md overflow-hidden animate-pulse">
+                      <div class="aspect-[3/4] bg-surface-subtle"></div>
+                      <div class="p-3 sm:p-4 space-y-3">
+                        <div class="h-4 bg-surface-subtle rounded-xs w-3/4"></div>
+                        <div class="h-3 bg-surface-muted rounded-xs w-5/6"></div>
+                        <div class="flex justify-between pt-2 border-t border-border"><div class="h-3 w-12 bg-surface-subtle rounded-xs"></div><div class="h-7 w-20 bg-surface-subtle rounded-sm"></div></div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : filtered.length === 0 ? `
+                <div class="bg-surface border border-border rounded-md py-16 px-6 text-center max-w-xl mx-auto my-8">
+                  <h3 class="font-display text-lg font-medium text-ink mb-2">No garments match your current filters</h3>
+                  <p class="text-sm text-stone mb-6">Try widening your size, color swatch, or price range selection to browse the complete Kora &amp; Loom collection.</p>
+                  <button onclick="resetFilters()" class="bg-accent hover:bg-accent-hover text-white px-5 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-[0.09em]">Reset Filters</button>
+                </div>
+              ` : `
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+                  ${filtered.map((p) => {
+                    const cs = getCardState(p);
+                    const isOos = p.outOfStockSizes.includes(cs.size);
+                    const wish = state.wishlistIds.includes(p.id);
+                    return `
+                      <article class="group flex flex-col bg-surface border border-border rounded-md overflow-hidden shadow-card hover:border-border-strong">
+                        <div class="relative aspect-[3/4] w-full overflow-hidden bg-surface-muted cursor-pointer"
+                          onmouseenter="getCardState(PRODUCTS.find(x=>x.id==='${p.id}')).showAlternate=true; this.querySelector('.img-alt').classList.replace('opacity-0','opacity-100'); this.querySelector('.img-main').classList.replace('opacity-100','opacity-0');"
+                          onmouseleave="getCardState(PRODUCTS.find(x=>x.id==='${p.id}')).showAlternate=false; this.querySelector('.img-alt').classList.replace('opacity-100','opacity-0'); this.querySelector('.img-main').classList.replace('opacity-0','opacity-100');"
+                          onclick="state.quickView={productId:'${p.id}', size:'${cs.size}', colorId:'${cs.color.id}'}; render();">
+                          <img src="${p.studioImage}" alt="${p.title}" class="img-main absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${cs.showAlternate ? 'opacity-0' : 'opacity-100'}" />
+                          <img src="${p.alternateImage}" alt="${p.title} alternate" class="img-alt absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${cs.showAlternate ? 'opacity-100' : 'opacity-0'}" />
+                          <div class="absolute top-2.5 left-2.5 right-10 flex flex-wrap gap-1 pointer-events-none">
+                            ${p.badge ? `<span class="bg-surface/95 border border-border px-1.5 py-0.5 rounded-xs text-[10px] font-semibold uppercase tracking-[0.08em] text-ink">${p.badge}</span>` : ''}
+                            ${p.outOfStockSizes.length ? `<span class="bg-surface-muted/95 border border-border px-1.5 py-0.5 rounded-xs text-[10px] font-medium uppercase text-stone">${p.outOfStockSizes.join('/')} Out of Stock</span>` : ''}
+                          </div>
+                          <button onclick="event.stopPropagation(); const idx=state.wishlistIds.indexOf('${p.id}'); if(idx>-1) state.wishlistIds.splice(idx,1); else state.wishlistIds.push('${p.id}'); render();" class="absolute top-2.5 right-2.5 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center border ${wish ? 'bg-accent text-white border-accent' : 'bg-surface/90 text-ink border-border'}">♥</button>
+                          <div onclick="event.stopPropagation();" class="hidden lg:flex absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-ink/80 via-ink/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex-col gap-1.5">
+                            <div class="flex justify-between text-[10px] uppercase tracking-[0.08em] text-white/95 font-medium"><span>Select Size</span><button onclick="state.quickView={productId:'${p.id}', size:'${cs.size}', colorId:'${cs.color.id}'}; render();" class="underline">Quick View</button></div>
+                            <div class="grid grid-cols-6 gap-1">
+                              ${SIZES.map((sz) => {
+                                const szOos = p.outOfStockSizes.includes(sz);
+                                return `<button ${szOos ? 'disabled' : ''} onclick="getCardState(PRODUCTS.find(x=>x.id==='${p.id}')).size='${sz}'; render();" class="py-1 rounded-xs text-[10px] font-semibold ${szOos ? 'bg-surface/60 text-stone line-through cursor-not-allowed opacity-60' : cs.size === sz ? 'bg-accent text-white' : 'bg-surface text-ink hover:bg-surface-muted'}">${sz}</button>`;
+                              }).join('')}
+                            </div>
+                          </div>
+                        </div>
+                        <div class="p-2.5 sm:p-4 flex flex-col flex-1 justify-between gap-2.5">
+                          <div>
+                            <div class="flex items-start justify-between gap-2 mb-1">
+                              <button onclick="state.quickView={productId:'${p.id}', size:'${cs.size}', colorId:'${cs.color.id}'}; render();" class="text-left text-xs sm:text-sm font-medium text-ink hover:text-accent leading-snug">${p.title}</button>
+                              <span class="text-xs sm:text-sm font-semibold text-ink tabular-nums shrink-0">${fmt(p.priceInr)}</span>
+                            </div>
+                            <p class="text-[11px] text-stone leading-snug">${p.fabricSummary}</p>
+                          </div>
+                          <div class="flex items-center justify-between gap-2 pt-2 border-t border-border">
+                            <div class="flex items-center gap-1.5">
+                              ${p.colorways.map((c) => `
+                                <button onclick="getCardState(PRODUCTS.find(x=>x.id==='${p.id}')).color=PRODUCTS.find(x=>x.id==='${p.id}').colorways.find(y=>y.id==='${c.id}'); render();" title="${c.name}" class="w-3.5 h-3.5 rounded-full border ${cs.color.id === c.id ? 'ring-2 ring-accent ring-offset-1 border-ink/30' : 'border-border-strong'}" style="background-color:${c.hex}"></button>
+                              `).join('')}
+                            </div>
+                            <button ${isOos ? 'disabled' : ''} onclick="const prod=PRODUCTS.find(x=>x.id==='${p.id}'); const st=getCardState(prod); addToBag(prod, st.size, st.color);" class="px-2.5 py-1.5 rounded-sm text-[11px] font-semibold uppercase tracking-[0.06em] ${isOos ? 'bg-surface-muted text-stone-light border border-border cursor-not-allowed' : 'bg-accent hover:bg-accent-hover text-white'}">
+                              ${isOos ? 'Out of Stock' : `Quick Add · ${cs.size}`}
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </section>
+          </main>
+
+          <footer class="bg-surface border-t border-border mt-16">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-12">
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-10 border-b border-border">
+                <div class="lg:col-span-5 border-l-4 border-accent pl-5">
+                  <span class="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent block mb-1.5">Seasonal Dispatch</span>
+                  <h3 class="font-display text-lg font-medium text-ink mb-2">Kora &amp; Loom Textile Notes</h3>
+                  <p class="text-sm text-stone mb-4 max-w-md">Early access to small-batch knitwear runs, GSM fabric monographs, and atelier restocks.</p>
+                  <form onsubmit="event.preventDefault(); const v=document.getElementById('nlEmail').value.trim(); if(!v){state.newsletterStatus={type:'error',message:'Please enter an email address.'};} else if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v)){state.newsletterStatus={type:'error',message:'Enter a valid email address.'};} else {state.newsletterStatus={type:'success',message:'Subscribed '+v+' to seasonal dispatches.'}; state.newsletterEmail='';} render();" class="space-y-2 max-w-md" novalidate>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                      <input id="nlEmail" type="email" value="${state.newsletterEmail}" oninput="state.newsletterEmail=this.value;" placeholder="you@example.com" class="flex-1 bg-canvas border ${state.newsletterStatus.type==='error' ? 'border-accent' : 'border-border'} rounded-sm px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-accent" />
+                      <button type="submit" class="bg-accent hover:bg-accent-hover text-white px-5 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-[0.09em]">Subscribe</button>
+                    </div>
+                    ${state.newsletterStatus.message ? `<p class="text-xs font-medium ${state.newsletterStatus.type==='error' ? 'text-accent' : 'text-ink'}">${state.newsletterStatus.message}</p>` : ''}
+                  </form>
+                </div>
+                <div class="lg:col-span-3 lg:col-start-7">
+                  <h4 class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink mb-3.5">Customer Care</h4>
+                  <ul class="space-y-2 text-sm text-stone">
+                    <li><a href="#catalog" class="hover:text-accent">Shipping &amp; Express Delivery</a></li>
+                    <li><a href="#catalog" class="hover:text-accent">Returns &amp; Exchanges</a></li>
+                    <li><button onclick="state.sizeGuideOpen=true; render();" class="hover:text-accent">Size Guide (XS–XXL)</button></li>
+                  </ul>
+                </div>
+                <div class="lg:col-span-3">
+                  <h4 class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink mb-3.5">Store Locations</h4>
+                  <ul class="space-y-2 text-sm text-stone">
+                    <li><strong class="text-ink">Bengaluru</strong> — Indiranagar</li>
+                    <li><strong class="text-ink">Mumbai</strong> — Kala Ghoda</li>
+                    <li><strong class="text-ink">Ahmedabad</strong> — Navrangpura Atelier</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-stone">
+                <div><strong class="font-display uppercase text-ink">Kora &amp; Loom</strong> · © 2026 Kora &amp; Loom Atelier</div>
+                <div class="flex items-center gap-3">
+                  <span class="text-[11px] font-medium uppercase tracking-[0.08em]">Region &amp; Currency</span>
+                  <select onchange="state.currency=this.value; render();" class="bg-canvas border border-border rounded-sm px-2.5 py-1.5 text-xs font-medium text-ink">
+                    ${Object.values(CURRENCIES).map((c) => `<option value="${c.code}" ${state.currency === c.code ? 'selected' : ''}>${c.label}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </footer>
+
+          ${state.bagOpen ? `
+            <div class="fixed inset-0 z-50 flex justify-end">
+              <div class="fixed inset-0 bg-ink/45" onclick="state.bagOpen=false; render();"></div>
+              <aside class="relative z-10 w-full max-w-md bg-surface h-full shadow-drawer border-l border-border flex flex-col">
+                <div class="px-5 py-4 border-b border-border bg-canvas flex items-center justify-between">
+                  <div class="flex items-center gap-2.5"><h2 class="font-display text-base font-semibold text-ink">Shopping Bag</h2><span class="text-xs text-stone bg-surface-muted border border-border px-2 py-0.5 rounded-xs tabular-nums">${bagCount} items</span></div>
+                  <button onclick="state.bagOpen=false; render();" class="p-1.5 text-stone hover:text-ink">✕</button>
+                </div>
+                ${state.recentlyAddedLabel ? `<div class="mx-4 mt-3 px-3.5 py-2.5 rounded-sm bg-accent-soft border-l-4 border-accent text-xs text-ink"><strong>Added to bag:</strong> ${state.recentlyAddedLabel}</div>` : ''}
+                ${state.bagItems.length > 0 && !state.checkoutDone ? `
+                  <div class="px-5 py-3.5 border-b border-border bg-canvas/60">
+                    <div class="flex justify-between text-xs mb-1.5">
+                      <span>${freeShip ? '<strong class="text-accent">Unlocked: Complimentary express shipping</strong>' : `<strong class="text-accent tabular-nums">${fmt(4000 - afterDiscountInr)}</strong> away from complimentary shipping`}</span>
+                      <span class="text-stone tabular-nums">${shipPct}%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-surface-subtle rounded-xs overflow-hidden"><div class="h-full bg-accent" style="width:${shipPct}%"></div></div>
+                  </div>
+                ` : ''}
+                ${state.checkoutDone ? `
+                  <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                    <h3 class="font-display text-lg font-semibold text-ink mb-2">Order Reserved for Checkout</h3>
+                    <p class="text-sm text-stone mb-6">Your Kora &amp; Loom pieces are staged for dispatch.</p>
+                    <button onclick="state.bagOpen=false; render();" class="bg-accent text-white px-5 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-[0.08em]">Continue Browsing</button>
+                  </div>
+                ` : state.bagItems.length === 0 ? `
+                  <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                    <h3 class="font-display text-base font-medium text-ink mb-2">Your shopping bag is empty</h3>
+                    <button onclick="state.bagOpen=false; render();" class="bg-accent text-white px-5 py-2.5 rounded-sm text-xs font-semibold uppercase tracking-[0.08em]">Browse Collection</button>
+                  </div>
+                ` : `
+                  <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
+                    ${state.bagItems.map((it) => `
+                      <div class="flex gap-3 p-3 rounded-sm border ${it.key === state.recentlyAddedKey ? 'bg-accent-soft/50 border-accent/40' : 'bg-canvas border-border'}">
+                        <img src="${it.image}" alt="${it.title}" class="w-20 h-24 object-cover rounded-xs border border-border shrink-0" />
+                        <div class="flex-1 flex flex-col justify-between">
+                          <div>
+                            <div class="flex justify-between gap-2"><h3 class="text-xs sm:text-sm font-medium text-ink">${it.title}</h3><span class="text-xs sm:text-sm font-semibold text-ink tabular-nums">${fmt(it.priceInr * it.quantity)}</span></div>
+                            <p class="text-[11px] text-stone mt-0.5">Size ${it.size} · ${it.colorName} · ${it.gsm} GSM</p>
+                          </div>
+                          <div class="flex items-center justify-between pt-2">
+                            <div class="inline-flex items-center border border-border bg-surface rounded-xs">
+                              <button onclick="const x=state.bagItems.find(i=>i.key==='${it.key}'); if(x.quantity<=1) state.bagItems=state.bagItems.filter(i=>i.key!=='${it.key}'); else x.quantity--; render();" class="px-2 py-1 text-stone hover:text-ink">-</button>
+                              <span class="px-2 text-xs font-medium tabular-nums">${it.quantity}</span>
+                              <button onclick="state.bagItems.find(i=>i.key==='${it.key}').quantity++; render();" class="px-2 py-1 text-stone hover:text-ink">+</button>
+                            </div>
+                            <button onclick="state.bagItems=state.bagItems.filter(i=>i.key!=='${it.key}'); render();" class="text-[11px] text-stone hover:text-accent uppercase">Remove</button>
+                          </div>
+                        </div>
+                      </div>
+                    `).join('')}
+                    <form onsubmit="event.preventDefault(); const c=document.getElementById('promoIn').value.trim().toUpperCase(); if(!PROMO_CODES[c]){state.promoError='Try AUTUMN10 or LOOM500.';} else {state.appliedPromo=c; state.promoError='';} render();" class="bg-canvas border border-border rounded-sm p-3 space-y-2">
+                      <div class="flex gap-2">
+                        <input id="promoIn" type="text" value="${state.appliedPromo}" placeholder="Promo code (AUTUMN10)" class="flex-1 bg-surface border border-border rounded-sm px-2.5 py-1.5 text-xs uppercase text-ink" />
+                        <button type="submit" class="px-3.5 py-1.5 bg-ink hover:bg-accent text-white rounded-sm text-xs font-semibold uppercase">Apply</button>
+                      </div>
+                      ${state.promoError ? `<p class="text-[11px] text-accent">${state.promoError}</p>` : ''}
+                      ${state.appliedPromo && PROMO_CODES[state.appliedPromo] ? `<div class="flex justify-between text-xs text-accent"><span><strong>${state.appliedPromo}</strong> — ${PROMO_CODES[state.appliedPromo].description}</span><button type="button" onclick="state.appliedPromo=''; render();" class="underline">Remove</button></div>` : ''}
+                    </form>
+                  </div>
+                  <div class="p-5 border-t border-border bg-canvas space-y-4">
+                    <div class="space-y-1.5 text-xs text-stone">
+                      <div class="flex justify-between"><span>Subtotal (${bagCount} garments)</span><span class="text-ink font-medium tabular-nums">${fmt(subtotalInr)}</span></div>
+                      ${discountInr > 0 ? `<div class="flex justify-between text-accent font-medium"><span>Promo (${state.appliedPromo})</span><span class="tabular-nums">-${fmt(discountInr)}</span></div>` : ''}
+                      <div class="flex justify-between"><span>Express Courier</span><span class="text-ink font-medium tabular-nums">${shipInr === 0 ? 'Free' : fmt(shipInr)}</span></div>
+                      <div class="flex justify-between pt-2.5 border-t border-border text-sm text-ink font-semibold"><span>Estimated Total</span><span class="text-base tabular-nums">${fmt(totalInr)} ${state.currency}</span></div>
+                    </div>
+                    <button onclick="state.checkoutDone=true; state.bagItems=[]; render();" class="w-full bg-accent hover:bg-accent-hover text-white py-3 px-4 rounded-sm text-xs font-semibold uppercase tracking-[0.1em]">Proceed to Checkout →</button>
+                  </div>
+                `}
+              </aside>
+            </div>
+          ` : ''}
+
+          ${state.quickView ? (() => {
+            const p = PRODUCTS.find((x) => x.id === state.quickView.productId);
+            const sz = state.quickView.size;
+            const col = p.colorways.find((c) => c.id === state.quickView.colorId) || p.colorways[0];
+            const oos = p.outOfStockSizes.includes(sz);
+            return `
+              <div class="fixed inset-0 z-50 flex justify-end">
+                <div class="fixed inset-0 bg-ink/45" onclick="state.quickView=null; render();"></div>
+                <div class="relative z-10 w-full max-w-lg bg-surface h-full shadow-drawer border-l border-border flex flex-col">
+                  <div class="px-5 py-4 border-b border-border bg-canvas flex items-center justify-between">
+                    <span class="text-[11px] font-semibold uppercase tracking-[0.1em] text-accent">${p.category} • ${p.sku}</span>
+                    <button onclick="state.quickView=null; render();" class="p-1.5 text-stone hover:text-ink">✕</button>
+                  </div>
+                  <div class="flex-1 overflow-y-auto p-5 space-y-5">
+                    <img src="${p.studioImage}" alt="${p.title}" class="w-full aspect-[4/5] object-cover rounded-sm border border-border" />
+                    <div>
+                      <div class="flex justify-between gap-4"><h2 class="font-display text-xl font-medium text-ink">${p.title}</h2><span class="text-lg font-semibold text-ink tabular-nums">${fmt(p.priceInr)}</span></div>
+                      <p class="text-xs font-medium text-accent uppercase tracking-[0.06em] mt-1">${p.fabricSummary}</p>
+                      <p class="text-sm text-stone mt-2">${p.description}</p>
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-xs mb-2"><span class="font-semibold uppercase text-ink">Size ${oos ? '<span class="ml-1 px-1.5 py-0.5 bg-surface-muted text-accent">Out of Stock</span>' : ''}</span><button onclick="state.sizeGuideOpen=true; render();" class="underline text-stone">Size Guide</button></div>
+                      <div class="grid grid-cols-6 gap-2">
+                        ${SIZES.map((s) => {
+                          const sOos = p.outOfStockSizes.includes(s);
+                          return `<button onclick="state.quickView.size='${s}'; render();" class="py-2 rounded-sm border text-xs font-semibold ${sOos ? 'bg-surface-muted border-border text-stone-light line-through' : sz === s ? 'bg-accent border-accent text-white' : 'bg-canvas border-border text-ink'}">${s}</button>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                    <div class="bg-canvas border border-border rounded-sm p-3.5 text-xs space-y-1.5">
+                      <div><strong class="text-ink">Fit:</strong> <span class="text-stone">${p.fit}</span></div>
+                      <div><strong class="text-ink">Origin:</strong> <span class="text-stone">${p.origin}</span></div>
+                      <div><strong class="text-ink">Care:</strong> <span class="text-stone">${p.care}</span></div>
+                    </div>
+                  </div>
+                  <div class="p-5 border-t border-border bg-canvas">
+                    <button ${oos ? 'disabled' : ''} onclick="const prod=PRODUCTS.find(x=>x.id==='${p.id}'); const col=prod.colorways.find(c=>c.id==='${col.id}')||prod.colorways[0]; addToBag(prod, '${sz}', col); state.quickView=null; render();" class="w-full py-3 px-5 rounded-sm text-xs font-semibold uppercase tracking-[0.1em] ${oos ? 'bg-surface-muted text-stone-light border border-border cursor-not-allowed' : 'bg-accent hover:bg-accent-hover text-white'}">
+                      ${oos ? `Size ${sz} Out of Stock` : `Add to Bag · ${fmt(p.priceInr)}`}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          })() : ''}
+
+          ${state.searchOpen ? `
+            <div class="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4">
+              <div class="fixed inset-0 bg-ink/45" onclick="state.searchOpen=false; render();"></div>
+              <div class="relative z-10 w-full max-w-xl bg-surface border border-border rounded-md shadow-drawer overflow-hidden">
+                <div class="flex items-center gap-3 px-4 py-3.5 border-b border-border bg-canvas">
+                  <input id="searchInput" type="text" autofocus value="${state.searchQuery}" oninput="state.searchQuery=this.value; render(); const el=document.getElementById('searchInput'); if(el){el.focus(); el.setSelectionRange(el.value.length, el.value.length);}" placeholder="Search merino, 280 GSM cotton, outerwear..." class="flex-1 bg-transparent text-sm text-ink focus:outline-none" />
+                  <button onclick="state.searchOpen=false; render();" class="text-stone hover:text-ink">✕</button>
+                </div>
+                <div class="max-h-72 overflow-y-auto divide-y divide-border">
+                  ${PRODUCTS.filter((p) => !state.searchQuery.trim() || p.title.toLowerCase().includes(state.searchQuery.toLowerCase()) || p.fabricSummary.toLowerCase().includes(state.searchQuery.toLowerCase())).slice(0, 5).map((p) => `
+                    <button onclick="state.quickView={productId:'${p.id}', size:'M', colorId:'${p.colorways[0].id}'}; state.searchOpen=false; render();" class="w-full flex items-center gap-3 p-3 text-left hover:bg-canvas">
+                      <img src="${p.studioImage}" class="w-12 h-14 object-cover rounded-xs border border-border" />
+                      <div class="flex-1"><div class="text-sm font-medium text-ink">${p.title}</div><div class="text-xs text-stone">${p.fabricSummary}</div></div>
+                      <span class="text-xs font-semibold tabular-nums">${fmt(p.priceInr)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          ${state.sizeGuideOpen ? `
+            <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+              <div class="fixed inset-0 bg-ink/45" onclick="state.sizeGuideOpen=false; render();"></div>
+              <div class="relative z-10 w-full max-w-lg bg-surface border border-border rounded-md shadow-drawer overflow-hidden">
+                <div class="px-5 py-4 border-b border-border bg-canvas flex justify-between items-center"><h3 class="font-display text-base font-semibold">Garment Size Guide (XS–XXL)</h3><button onclick="state.sizeGuideOpen=false; render();">✕</button></div>
+                <div class="p-5 text-xs">
+                  <table class="w-full text-left border border-border">
+                    <thead class="bg-canvas border-b border-border"><tr><th class="p-2">Size</th><th class="p-2">Chest</th><th class="p-2">Shoulder</th><th class="p-2">Length</th></tr></thead>
+                    <tbody class="divide-y divide-border tabular-nums">
+                      <tr><td class="p-2 font-semibold">XS</td><td class="p-2">36–37"</td><td class="p-2">17.0"</td><td class="p-2">25.5"</td></tr>
+                      <tr><td class="p-2 font-semibold">S</td><td class="p-2">38–39"</td><td class="p-2">17.8"</td><td class="p-2">26.5"</td></tr>
+                      <tr><td class="p-2 font-semibold">M</td><td class="p-2">40–41"</td><td class="p-2">18.5"</td><td class="p-2">27.5"</td></tr>
+                      <tr><td class="p-2 font-semibold">L</td><td class="p-2">42–43"</td><td class="p-2">19.3"</td><td class="p-2">28.5"</td></tr>
+                      <tr><td class="p-2 font-semibold">XL</td><td class="p-2">44–46"</td><td class="p-2">20.1"</td><td class="p-2">29.5"</td></tr>
+                      <tr><td class="p-2 font-semibold">XXL</td><td class="p-2">47–49"</td><td class="p-2">21.0"</td><td class="p-2">30.5"</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        `;
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          state.searchOpen = !state.searchOpen;
+          render();
+        }
+        if (e.key === 'Escape') {
+          state.bagOpen = false;
+          state.searchOpen = false;
+          state.sizeGuideOpen = false;
+          state.quickView = null;
+          render();
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>
